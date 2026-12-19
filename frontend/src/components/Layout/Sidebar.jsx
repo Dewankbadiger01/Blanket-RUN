@@ -1,69 +1,97 @@
 
+import React from "react";
 import {
   LayoutDashboard,
-  Package,
-  HandHeart,
+  Map,
   Truck,
-  Users,
+  Package,
+  HeartHandshake,
+  Activity,
   Settings,
-  Leaf
+  Flame,
+  ThermometerSnowflake,
 } from "lucide-react";
 
-const menuItems = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Donations", icon: Package },
-  { name: "Shelter Requests", icon: HandHeart },
-  { name: "Deliveries", icon: Truck },
-  { name: "Volunteers", icon: Users },
+const navItems = [
+  { id: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { id: "map", label: "Cold-Spot Map", icon: Map },
+  { id: "dispatch", label: "Dispatch Runs", icon: Truck },
+  { id: "donations", label: "Donations", icon: HeartHandshake },
+  { id: "inventory", label: "Inventory", icon: Package },
+  { id: "health", label: "AWS Telemetry", icon: Activity },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ activeTab, setActiveTab }) {
   return (
-    <aside className="w-64 min-h-screen bg-[#183D2B] text-white p-6 flex flex-col">
-      <div className="flex items-center gap-3 mb-12">
-        <div className="bg-[#D9E9D2] p-2 rounded-xl">
-          <Leaf className="text-[#183D2B]" size={25} />
+    <aside className="w-64 shrink-0 bg-white border-r border-[#E5E7E0] min-h-screen flex flex-col justify-between p-4">
+
+      <div>
+        {/* Brand Header */}
+        <div className="flex items-center gap-3 px-2 py-3 mb-6 border-b border-[#E5E7E0]">
+          <div className="w-10 h-10 rounded-xl bg-[#EAF2E7] border border-[#D5E4D1] flex items-center justify-center">
+            <Flame className="w-5 h-5 text-[#183D2B]" />
+          </div>
+
+          <div>
+            <h1 className="text-sm font-bold text-[#183D2B] tracking-tight leading-none">
+              Blanket Run
+            </h1>
+
+            <p className="text-[11px] text-[#718076] font-medium mt-1">
+              Winter Relief Ops
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold">Blanket Run</h1>
-          <p className="text-xs text-green-200">Winter Care Network</p>
-        </div>
+
+        {/* Navigation Links */}
+        <nav className="space-y-1.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[#EAF2E7] text-[#183D2B] border border-[#D5E4D1] shadow-sm"
+                    : "text-[#718076] hover:text-[#183D2B] hover:bg-[#F8F7F2] border border-transparent"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
-      <p className="text-xs text-green-300 uppercase mb-4">
-        Main Menu
-      </p>
+      {/* Cold Wave Alert Card */}
+      <div className="mt-6 rounded-2xl bg-[#F0F5F0] border border-[#D5E4D1] p-3.5">
 
-      <nav className="space-y-2">
-        {menuItems.map((item, index) => {
-          const Icon = item.icon;
+        <div className="flex items-center gap-2 text-[#183D2B] mb-2">
+          <ThermometerSnowflake className="w-4 h-4 shrink-0" />
 
-          return (
-            <button
-              key={item.name}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm ${
-                index === 0
-                  ? "bg-[#D9E9D2] text-[#183D2B] font-semibold"
-                  : "text-green-100 hover:bg-white/10"
-              }`}
-            >
-              <Icon size={19} />
-              {item.name}
-            </button>
-          );
-        })}
-      </nav>
+          <span className="text-xs font-bold">
+            Cold Wave Alert
+          </span>
+        </div>
 
-      <div className="mt-auto pt-8">
-        <button className="flex items-center gap-3 text-green-100 px-4 py-3">
-          <Settings size={19} />
-          Settings
+        <p className="text-[11px] text-[#526457] leading-relaxed mb-3">
+          Overnight temperatures dropping to{" "}
+          <strong className="text-[#183D2B]">18°F</strong> across North & Central zones.
+        </p>
+
+        <button
+          onClick={() => setActiveTab("map")}
+          className="w-full py-2 rounded-lg bg-[#183D2B] hover:bg-[#28543D] text-white font-semibold text-xs transition cursor-pointer"
+        >
+          View Cold Spots
         </button>
-        <div className="border-t border-white/20 mt-5 pt-5">
-          <p className="text-sm font-semibold">Blanket Run Admin</p>
-          <p className="text-xs text-green-200 mt-1">admin@blanketrun.org</p>
-        </div>
       </div>
+
     </aside>
   );
 }

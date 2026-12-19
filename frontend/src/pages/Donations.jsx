@@ -1,14 +1,15 @@
 
-import { useMemo, useState } from "react";
-import {
+import { useEffect, useState } from "react";import {
   Package,
-  Search,
   Plus,
-  Filter,
-  MapPin,
+  Search,
+  Boxes,
+  CheckCircle2,
+  Clock,
+  HeartHandshake,
+  X,
 } from "lucide-react";
-import StatCard from "../components/common/StatCard";
-
+import { getDonations,saveDonations } from "../utils/donationStorage";
 const initialDonations = [
   {
     id: "DON-001",
@@ -49,145 +50,164 @@ const initialDonations = [
 ];
 
 export default function Donations() {
-  const [donations, setDonations] = useState(initialDonations);
+  const [donations, setDonations] = useState(() => {
+    const savedDonations=getDonations();
+    return savedDonations.length > 0 ? savedDonations : initialDonations;
+  });
+  useEffect(() => {
+  saveDonations(donations);
+}, [donations]);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [showForm, setShowForm] = useState(false);
 
-  const filteredDonations = useMemo(() => {
-    return donations.filter((donation) => {
-      const matchesSearch =
-        donation.id.toLowerCase().includes(search.toLowerCase()) ||
-        donation.donor.toLowerCase().includes(search.toLowerCase()) ||
-        donation.item.toLowerCase().includes(search.toLowerCase());
+  const [form, setForm] = useState({
+    donor: "",
+    item: "Blankets",
+    quantity: "",
+    location: "",
+  });
 
-      const matchesCategory =
-        category === "All" || donation.item === category;
+  const totalItems = donations.reduce(
+    (sum, donation) => sum + donation.quantity,
+    0
+  );
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [donations, search, category]);
+  const availableItems = donations.reduce(
+    (sum, donation) => sum + donation.available,
+    0
+  );
 
-  const totalItems = donations.reduce((sum, d) => sum + d.quantity, 0);
-  const availableItems = donations.reduce((sum, d) => sum + d.available, 0);
   const reservedItems = totalItems - availableItems;
 
-  function addDonation() {
-    const donor = window.prompt("Enter donor name:");
-    if (!donor?.trim()) return;
+  const filteredDonations = donations.filter((donation) =>
+    `${donation.id} ${donation.donor} ${donation.item}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
-    const item = window.prompt("Enter item type (Blankets, Winter Jackets, Sweaters):");
-    if (!["Blankets", "Winter Jackets", "Sweaters"].includes(item)) {
-      window.alert("Please enter a valid item type.");
-      return;
-    }
+  const handleAddDonation = (e) => {
+    e.preventDefault();
 
-    const quantity = Number(window.prompt("Enter quantity:"));
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      window.alert("Enter a valid positive whole number.");
+    const quantity = Number(form.quantity);
+
+    if (
+      !form.donor.trim() ||
+      !form.location.trim() ||
+      !Number.isInteger(quantity) ||
+      quantity <= 0
+    ) {
+      alert("Please enter valid donation details.");
       return;
     }
 
     const newDonation = {
-      id: `DON-${String(Date.now()).slice(-6)}`,
-      donor: donor.trim(),
-      item,
+      id: `DON-${String(donations.length + 1).padStart(3, "0")}`,
+      donor: form.donor,
+      item: form.item,
       quantity,
       available: quantity,
-      location: "Collection Point A",
+      location: form.location,
       status: "Available",
     };
 
-    setDonations((previous) => [newDonation, ...previous]);
-  }
+    setDonations((prev) => [newDonation, ...prev]);
+
+    setForm({
+      donor: "",
+      item: "Blankets",
+      quantity: "",
+      location: "",
+    });
+
+    setShowForm(false);
+  };
 
   return (
-    <main className="flex-1 p-8 overflow-y-auto">
-      <div className="flex justify-between items-center mb-8">
+    <div className="min-h-screen bg-[#F8F7F2] p-5 md:p-8">
+
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <p className="text-sm text-gray-500">Inventory Management</p>
-          <h2 className="text-3xl font-bold mt-2">Donations</h2>
-          <p className="text-gray-500 mt-2">
-            Manage and monitor all donated winter essentials.
+          <h1 className="text-2xl font-bold text-[#183D2B]">
+            Donations Management
+          </h1>
+          <p className="text-sm text-[#718076] mt-1">
+            Manage donated winter supplies and available inventory.
           </p>
         </div>
 
         <button
-          onClick={addDonation}
-          className="bg-[#183D2B] text-white px-5 py-3 rounded-xl flex items-center gap-2"
+          onClick={() => setShowForm(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#183D2B] hover:bg-[#28543D] text-white text-sm font-semibold transition"
         >
-          <Plus size={18} />
+          <Plus size={17} />
           Add Donation
         </button>
       </div>
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <StatCard
-          title="Total Items"
-          value={totalItems.toLocaleString()}
-          subtitle="All registered donation units"
-          icon={Package}
-        />
-        <StatCard
-          title="Available Stock"
-          value={availableItems.toLocaleString()}
-          subtitle="Ready for allocation"
-          icon={Package}
-        />
-        <StatCard
-          title="Reserved Stock"
-          value={reservedItems.toLocaleString()}
-          subtitle="Allocated or reserved"
-          icon={Package}
-        />
-      </section>
+      {/* Statistics */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-7">
 
-      <section className="bg-white rounded-2xl border border-gray-100 mt-8 p-6">
-        <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
+        <StatCard
+          title="Total Donated Items"
+          value={totalItems.toLocaleString()}
+          icon={Package}
+          subtitle="Across all donations"
+        />
+
+        <StatCard
+          title="Available Items"
+          value={availableItems.toLocaleString()}
+          icon={CheckCircle2}
+          subtitle="Ready for allocation"
+        />
+
+        <StatCard
+          title="Reserved Items"
+          value={reservedItems.toLocaleString()}
+          icon={Clock}
+          subtitle="Not currently available"
+        />
+      </div>
+
+      {/* Inventory */}
+      <div className="bg-white border border-[#E5E7E0] rounded-2xl shadow-sm">
+
+        <div className="p-5 border-b border-[#E5E7E0] flex flex-wrap justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold">Donation Inventory</h3>
-            <p className="text-sm text-gray-500 mt-1">
-              Track every donated item.
+            <h2 className="font-bold text-[#183D2B]">
+              Donation Inventory
+            </h2>
+            <p className="text-xs text-[#718076] mt-1">
+              Track and manage incoming supplies.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="flex items-center border border-gray-200 rounded-xl px-3">
-              <Search size={17} className="text-gray-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search donations..."
-                className="outline-none px-2 py-2 text-sm w-40"
-              />
-            </div>
-
-            <div className="flex items-center border border-gray-200 rounded-xl px-3">
-              <Filter size={17} className="text-gray-400" />
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="outline-none px-2 py-2 text-sm bg-white"
-              >
-                <option value="All">All categories</option>
-                <option value="Blankets">Blankets</option>
-                <option value="Winter Jackets">Winter Jackets</option>
-                <option value="Sweaters">Sweaters</option>
-              </select>
-            </div>
+          <div className="relative w-full sm:w-64">
+            <Search
+              size={16}
+              className="absolute left-3 top-3 text-[#718076]"
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search donations..."
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-[#E5E7E0] bg-[#F8F7F2] outline-none focus:border-[#183D2B]"
+            />
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead>
-              <tr className="text-xs text-gray-500 border-b border-gray-100">
-                <th className="py-4">DONATION ID</th>
-                <th>DONOR</th>
-                <th>ITEM</th>
-                <th>QUANTITY</th>
-                <th>AVAILABLE</th>
-                <th>LOCATION</th>
-                <th>STATUS</th>
+            <thead className="bg-[#F8F7F2] text-xs text-[#718076]">
+              <tr>
+                <th className="p-4 font-semibold">Donation ID</th>
+                <th className="p-4 font-semibold">Donor</th>
+                <th className="p-4 font-semibold">Item</th>
+                <th className="p-4 font-semibold">Quantity</th>
+                <th className="p-4 font-semibold">Available</th>
+                <th className="p-4 font-semibold">Location</th>
+                <th className="p-4 font-semibold">Status</th>
               </tr>
             </thead>
 
@@ -195,38 +215,189 @@ export default function Donations() {
               {filteredDonations.map((donation) => (
                 <tr
                   key={donation.id}
-                  className="border-b border-gray-50 text-sm"
+                  className="border-t border-[#E5E7E0] hover:bg-[#FAFBF8]"
                 >
-                  <td className="py-5 font-semibold text-[#183D2B]">
+                  <td className="p-4 text-sm font-semibold text-[#183D2B]">
                     {donation.id}
                   </td>
-                  <td>{donation.donor}</td>
-                  <td>{donation.item}</td>
-                  <td>{donation.quantity}</td>
-                  <td>{donation.available}</td>
-                  <td>
-                    <span className="flex items-center gap-1 text-gray-500">
-                      <MapPin size={14} />
-                      {donation.location}
-                    </span>
+
+                  <td className="p-4 text-sm text-[#526457]">
+                    {donation.donor}
                   </td>
-                  <td>
-                    <span className="bg-[#EAF2E7] text-[#183D2B] px-3 py-1 rounded-full text-xs">
-                      {donation.status}
-                    </span>
+
+                  <td className="p-4 text-sm text-[#526457]">
+                    {donation.item}
+                  </td>
+
+                  <td className="p-4 text-sm text-[#526457]">
+                    {donation.quantity}
+                  </td>
+
+                  <td className="p-4 text-sm font-semibold text-[#183D2B]">
+                    {donation.available}
+                  </td>
+
+                  <td className="p-4 text-sm text-[#718076]">
+                    {donation.location}
+                  </td>
+
+                  <td className="p-4">
+                    <StatusBadge status={donation.status} />
                   </td>
                 </tr>
               ))}
+
+              {filteredDonations.length === 0 && (
+                <tr>
+                  <td colSpan="7" className="p-8 text-center text-sm text-[#718076]">
+                    No donations found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
-
-          {filteredDonations.length === 0 && (
-            <p className="text-center text-gray-500 py-8">
-              No donations found.
-            </p>
-          )}
         </div>
-      </section>
-    </main>
+      </div>
+
+      {/* Add Donation Modal */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 bg-[#183D2B]/30 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-lg font-bold text-[#183D2B]">
+                  Add New Donation
+                </h2>
+                <p className="text-xs text-[#718076] mt-1">
+                  Enter the donated item details.
+                </p>
+              </div>
+
+              <button onClick={() => setShowForm(false)}>
+                <X className="text-[#718076]" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddDonation} className="space-y-4">
+
+              <FormField label="Donor Name">
+                <input
+                  required
+                  value={form.donor}
+                  onChange={(e) =>
+                    setForm({ ...form, donor: e.target.value })
+                  }
+                  placeholder="Enter donor name"
+                  className="form-input"
+                />
+              </FormField>
+
+              <FormField label="Item Type">
+                <select
+                  value={form.item}
+                  onChange={(e) =>
+                    setForm({ ...form, item: e.target.value })
+                  }
+                  className="form-input"
+                >
+                  <option>Blankets</option>
+                  <option>Winter Jackets</option>
+                  <option>Sweaters</option>
+                </select>
+              </FormField>
+
+              <FormField label="Quantity">
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.quantity}
+                  onChange={(e) =>
+                    setForm({ ...form, quantity: e.target.value })
+                  }
+                  placeholder="Enter quantity"
+                  className="form-input"
+                />
+              </FormField>
+
+              <FormField label="Collection Location">
+                <input
+                  required
+                  value={form.location}
+                  onChange={(e) =>
+                    setForm({ ...form, location: e.target.value })
+                  }
+                  placeholder="Enter collection point"
+                  className="form-input"
+                />
+              </FormField>
+
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="flex-1 py-2.5 rounded-lg border border-[#E5E7E0] text-[#526457] text-sm font-semibold"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-lg bg-[#183D2B] hover:bg-[#28543D] text-white text-sm font-semibold"
+                >
+                  Save Donation
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatCard({ title, value, icon: Icon, subtitle }) {
+  return (
+    <div className="bg-white border border-[#E5E7E0] rounded-2xl p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-[#718076]">{title}</p>
+        <div className="p-3 rounded-xl bg-[#EAF2E7]">
+          <Icon size={20} className="text-[#183D2B]" />
+        </div>
+      </div>
+
+      <h2 className="text-3xl font-bold text-[#183D2B] mt-4">
+        {value}
+      </h2>
+
+      <p className="text-xs text-[#718076] mt-2">{subtitle}</p>
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const styles = {
+    Available: "bg-emerald-100 text-emerald-700",
+    Reserved: "bg-slate-100 text-slate-600",
+    "Low Stock": "bg-amber-100 text-amber-700",
+  };
+
+  return (
+    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${styles[status]}`}>
+      {status}
+    </span>
+  );
+}
+
+function FormField({ label, children }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-semibold text-[#526457] mb-2">
+        {label}
+      </span>
+      {children}
+    </label>
   );
 }

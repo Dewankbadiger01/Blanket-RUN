@@ -11,3 +11,17 @@ body {
   background: #F8F7F2;
   color: #24352B;
 }
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #E5E7E0;
+  border-radius: 8px;
+  background: #F8F7F2;
+  color: #24352B;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: #183D2B;
+}
